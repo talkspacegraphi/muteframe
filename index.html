@@ -1,0 +1,578 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>MuteFrame — удаление звука из видео</title>
+
+<style>
+:root{
+--bg:#090909;
+--panel:rgba(255,255,255,.065);
+--panel2:rgba(255,255,255,.095);
+--line:rgba(255,255,255,.12);
+--text:#f5f5f5;
+--muted:#929292;
+--shadow:0 24px 80px rgba(0,0,0,.35)
+}
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;
+background:radial-gradient(ellipse at 50% -15%,#303030 0,transparent 45%),var(--bg);
+color:var(--text);
+font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+transition:.3s
+}
+body.light{
+color-scheme:light;
+--bg:#f2f2f2;
+--panel:rgba(255,255,255,.68);
+--panel2:rgba(255,255,255,.88);
+--line:rgba(0,0,0,.09);
+--text:#141414;
+--muted:#777;
+--shadow:0 24px 80px rgba(0,0,0,.09);
+background:radial-gradient(ellipse at 50% -15%,#fff 0,transparent 50%),var(--bg)
+}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1040px;margin:auto;padding:28px 24px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:70px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.5px;font-size:19px}
+.logo{width:35px;height:35px;border-radius:12px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:18px}
+.top-right{display:flex;align-items:center;gap:12px}
+.pill{border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(18px);border-radius:99px;padding:9px 14px;color:var(--muted);font-size:12px}
+.theme{width:42px;height:42px;border:1px solid var(--line);background:var(--panel);border-radius:50%;color:var(--text);font-size:17px}
+.hero{text-align:center;margin:0 auto 38px;max-width:720px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:99px;color:var(--muted);font-size:11px;letter-spacing:1.3px;text-transform:uppercase}
+.dot{width:6px;height:6px;background:#a8a8a8;border-radius:50%;box-shadow:0 0 12px #aaa}
+.hero h1{font-size:clamp(38px,7vw,66px);line-height:1.03;letter-spacing:-3px;margin:22px 0 15px;font-weight:780}
+.hero h1 span{color:var(--muted)}
+.hero p{color:var(--muted);font-size:15px;line-height:1.7;margin:0}
+.workspace{max-width:760px;margin:auto;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(28px);border-radius:26px;padding:22px;box-shadow:var(--shadow)}
+.drop{min-height:285px;border:1.5px dashed var(--line);border-radius:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px;transition:.2s}
+.drop.drag{border-color:var(--text);background:var(--panel2);transform:scale(.995)}
+.upload-icon{width:62px;height:62px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:26px;margin-bottom:18px}
+.drop h2{font-size:19px;margin:0 0 8px}
+.drop p{font-size:13px;color:var(--muted);margin:0 0 20px}
+.primary{border:0;background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:700;font-size:13px;transition:transform .2s,opacity .2s}
+.primary:hover{transform:translateY(-2px)}
+.primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.subnote{font-size:11px;color:var(--muted);margin-top:14px}
+#fileInput{display:none}
+.filebox{display:none;margin-top:16px;border:1px solid var(--line);background:var(--panel2);border-radius:17px;padding:14px;align-items:center;gap:13px}
+.fileicon{width:43px;height:43px;border-radius:12px;background:var(--panel);display:grid;place-items:center;font-size:19px;flex:none}
+.fileinfo{min-width:0;flex:1}
+.filename{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filesize{font-size:11px;color:var(--muted);margin-top:5px}
+.remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;width:34px;height:34px}
+.preview{display:none;margin-top:15px;overflow:hidden;border-radius:16px;background:#000;max-height:330px}
+.preview video{width:100%;max-height:330px;display:block;object-fit:contain}
+.actions{display:none;margin-top:17px}
+.actionrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quality{font-size:12px;color:var(--muted)}
+.quality strong{color:var(--text);font-weight:600}
+.progress-wrap{display:none;margin-top:18px}
+.progress-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:9px}
+.track{height:7px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar{height:100%;width:0;background:var(--text);border-radius:99px;transition:width .2s}
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}
+.result{display:none;margin-top:17px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
+.success{font-size:13px;font-weight:700;margin-bottom:5px}
+.result p{font-size:12px;color:var(--muted);margin:0 0 13px}
+.download{display:inline-flex;text-decoration:none;background:var(--text);color:var(--bg);padding:11px 16px;border-radius:11px;font-size:12px;font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;margin:24px auto 0}
+.step{padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:16px}
+.step b{display:block;font-size:12px;margin:0 0 6px}
+.step span{font-size:11px;line-height:1.5;color:var(--muted)}
+.num{font-size:10px;color:var(--muted);margin-bottom:10px;letter-spacing:1px}
+.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:38px}
+@media(max-width:600px){
+.wrap{padding:18px 14px 40px}
+.top{margin-bottom:48px}
+.pill{display:none}
+.hero h1{letter-spacing:-2px}
+.workspace{padding:12px;border-radius:21px}
+.drop{min-height:250px;padding:24px 14px}
+.steps{grid-template-columns:1fr;gap:8px}
+.step{display:flex;gap:12px;align-items:center}
+.num{margin:0}
+.step b{margin-bottom:3px}
+.actionrow{align-items:stretch}
+.actionrow .primary{width:100%}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">◖</div>
+    MUTEFRAME
+  </div>
+  <div class="top-right">
+    <span class="pill">100% без звука · бесплатно</span>
+    <button class="theme" id="themeBtn">☼</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow"><span class="dot"></span> Чистое видео. Никакого звука.</div>
+  <h1>Убери звук.<br><span>Оставь видео.</span></h1>
+  <p>Загрузи видеофайл — MuteFrame полностью удалит аудиодорожки.<br>Скачай готовое видео в пару кликов.</p>
+</section>
+
+<main class="workspace">
+
+  <div class="drop" id="drop">
+    <div class="upload-icon">↥</div>
+    <h2>Перетащи видео сюда</h2>
+    <p>или выбери файл на своём устройстве</p>
+    <button class="primary" id="chooseBtn">Выбрать видео</button>
+    <div class="subnote">MP4, MOV, WEBM, MKV и другие · Обработка в браузере</div>
+  </div>
+
+  <input id="fileInput" type="file" accept="video/*,.mkv,.mov,.avi,.webm,.mp4">
+
+  <div class="filebox" id="filebox">
+    <div class="fileicon">▶</div>
+    <div class="fileinfo">
+      <div class="filename" id="filename"></div>
+      <div class="filesize" id="filesize"></div>
+    </div>
+    <button class="remove" id="removeBtn">✕</button>
+  </div>
+
+  <div class="preview" id="preview">
+    <video id="videoPreview" controls playsinline></video>
+  </div>
+
+  <div class="actions" id="actions">
+    <div class="actionrow">
+      <div class="quality">Результат: <strong>видео без аудиодорожек</strong></div>
+      <button class="primary" id="processBtn">Убрать звук →</button>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-head">
+      <span id="progressLabel">Подготовка...</span>
+      <span id="percent">0%</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status">Загрузка обработчика видео…</div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="success">✓ Готово! Звук полностью удалён</div>
+    <p>Аудиодорожки отсутствуют в итоговом файле.</p>
+    <a class="download" id="downloadLink" href="#" download="muteframe-silent.mp4">Скачать видео ↓</a>
+  </div>
+
+</main>
+
+<section class="steps">
+  <div class="step">
+    <div class="num">01</div>
+    <div><b>Загрузи файл</b><span>Выбери видео со своего устройства.</span></div>
+  </div>
+  <div class="step">
+    <div class="num">02</div>
+    <div><b>Удали аудио</b><span>Обработчик сохранит видеоряд без звуковых дорожек.</span></div>
+  </div>
+  <div class="step">
+    <div class="num">03</div>
+    <div><b>Скачай результат</b><span>Получи готовый MP4-файл.</span></div>
+  </div>
+</section>
+
+<div class="foot">
+  Файлы обрабатываются локально в твоём браузере и не отправляются на сервер.
+</div>
+
+</div>
+
+<script type="module">
+
+const $ = id => document.getElementById(id);
+
+let selectedFile = null;
+let ffmpeg = null;
+let outputUrl = null;
+let previewUrl = null;
+let busy = false;
+
+const input = $('fileInput');
+const drop = $('drop');
+
+function formatSize(bytes) {
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1)+' КБ';
+  return (bytes/1024/1024).toFixed(1)+' МБ';
+}
+
+function resetResult() {
+  $('result').style.display = 'none';
+  $('progressWrap').style.display = 'none';
+
+  if(outputUrl) {
+    URL.revokeObjectURL(outputUrl);
+    outputUrl = null;
+  }
+}
+
+function setFile(file) {
+  if(!file || busy) return;
+
+  if(
+    !file.type.startsWith('video/') &&
+    !/\.(mkv|mov|avi|webm|mp4|m4v)$/i.test(file.name)
+  ) {
+    alert('Пожалуйста, выбери видеофайл.');
+    return;
+  }
+
+  selectedFile = file;
+  resetResult();
+
+  $('filename').textContent = file.name;
+  $('filesize').textContent = formatSize(file.size);
+
+  $('filebox').style.display = 'flex';
+  $('actions').style.display = 'block';
+  drop.style.display = 'none';
+
+  if(previewUrl) URL.revokeObjectURL(previewUrl);
+
+  previewUrl = URL.createObjectURL(file);
+
+  $('videoPreview').src = previewUrl;
+  $('preview').style.display = 'block';
+}
+
+function clearFile() {
+  if(busy) return;
+
+  selectedFile = null;
+  input.value = '';
+
+  $('filebox').style.display = 'none';
+  $('preview').style.display = 'none';
+  $('actions').style.display = 'none';
+  drop.style.display = 'flex';
+
+  $('videoPreview').removeAttribute('src');
+  $('videoPreview').load();
+
+  if(previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  }
+
+  resetResult();
+}
+
+$('chooseBtn').addEventListener('click', () => input.click());
+input.addEventListener('change', e => setFile(e.target.files[0]));
+$('removeBtn').addEventListener('click', clearFile);
+
+['dragenter','dragover'].forEach(ev => {
+  drop.addEventListener(ev, e => {
+    e.preventDefault();
+    drop.classList.add('drag');
+  });
+});
+
+['dragleave','drop'].forEach(ev => {
+  drop.addEventListener(ev, e => {
+    e.preventDefault();
+    drop.classList.remove('drag');
+  });
+});
+
+drop.addEventListener('drop', e => {
+  setFile(e.dataTransfer.files[0]);
+});
+
+$('themeBtn').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  $('themeBtn').textContent =
+    document.body.classList.contains('light') ? '☾' : '☼';
+});
+
+function progress(p,label,status) {
+  $('progressWrap').style.display = 'block';
+  $('bar').style.width = p+'%';
+  $('percent').textContent = Math.round(p)+'%';
+  $('progressLabel').textContent = label;
+  $('status').textContent = status;
+}
+
+/* =====================================
+   FFmpeg loader
+   ===================================== */
+
+async function loadFFmpeg() {
+
+  if(ffmpeg) return ffmpeg;
+
+  progress(2,'Загрузка FFmpeg...','Подключаем обработчик видео.');
+
+  let workerURL = null;
+  let constURL = null;
+  let errorsURL = null;
+  let coreURL = null;
+
+  try {
+
+    const { FFmpeg } = await import(
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'
+    );
+
+    const { toBlobURL } = await import(
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js'
+    );
+
+    const engine = new FFmpeg();
+
+    engine.on('log', ({message}) => {
+      console.log('[MuteFrame FFmpeg]', message);
+    });
+
+    engine.on('progress', ({progress:p}) => {
+      if(Number.isFinite(p)) {
+        progress(
+          Math.min(96,Math.max(5,p*96)),
+          'Обработка видео...',
+          'Удаляем аудиодорожки.'
+        );
+      }
+    });
+
+    const wrapperBase =
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/';
+
+    const coreBase =
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm/';
+
+    async function getText(url) {
+      const response = await fetch(url);
+
+      if(!response.ok) {
+        throw new Error(
+          'Не удалось загрузить ' + url +
+          '. HTTP ' + response.status
+        );
+      }
+
+      return await response.text();
+    }
+
+    progress(4,'Загрузка Worker...','Подготавливаем обработчик.');
+
+    const [workerSource,constSource,errorsSource] =
+      await Promise.all([
+        getText(wrapperBase+'worker.js'),
+        getText(wrapperBase+'const.js'),
+        getText(wrapperBase+'errors.js')
+      ]);
+
+    constSource && console.log('Worker const.js загружен.');
+    errorsSource && console.log('Worker errors.js загружен.');
+
+    constURL = URL.createObjectURL(
+      new Blob([constSource],{type:'text/javascript'})
+    );
+
+    errorsURL = URL.createObjectURL(
+      new Blob([errorsSource],{type:'text/javascript'})
+    );
+
+    const patchedWorker = workerSource
+      .replaceAll("'./const.js'",JSON.stringify(constURL))
+      .replaceAll('"./const.js"',JSON.stringify(constURL))
+      .replaceAll("'./errors.js'",JSON.stringify(errorsURL))
+      .replaceAll('"./errors.js"',JSON.stringify(errorsURL));
+
+    workerURL = URL.createObjectURL(
+      new Blob([patchedWorker],{type:'text/javascript'})
+    );
+
+    progress(6,'Загрузка Core...','Загружаем ESM-версию FFmpeg Core.');
+
+    const coreResponse = await fetch(
+      coreBase+'ffmpeg-core.js'
+    );
+
+    if(!coreResponse.ok) {
+      throw new Error(
+        'FFmpeg Core JS: HTTP '+coreResponse.status
+      );
+    }
+
+    const coreBlob = await coreResponse.blob();
+
+    coreURL = URL.createObjectURL(
+      new Blob([coreBlob],{type:'text/javascript'})
+    );
+
+    const wasmURL = await toBlobURL(
+      coreBase+'ffmpeg-core.wasm',
+      'application/wasm'
+    );
+
+    progress(8,'Запуск FFmpeg...','Инициализация WebAssembly.');
+
+    await engine.load({
+      coreURL,
+      wasmURL,
+      classWorkerURL:workerURL
+    });
+
+    console.log('MuteFrame: FFmpeg успешно загружен.');
+
+    ffmpeg = engine;
+
+    return ffmpeg;
+
+  } catch(error) {
+
+    console.error('MuteFrame FFmpeg loading error:',error);
+
+    if(workerURL) URL.revokeObjectURL(workerURL);
+    if(constURL) URL.revokeObjectURL(constURL);
+    if(errorsURL) URL.revokeObjectURL(errorsURL);
+    if(coreURL) URL.revokeObjectURL(coreURL);
+
+    ffmpeg = null;
+
+    throw error;
+  }
+}
+
+/* =====================================
+   Video processing
+   ===================================== */
+
+$('processBtn').addEventListener('click',async()=>{
+
+  if(!selectedFile || busy) return;
+
+  busy = true;
+  $('processBtn').disabled = true;
+  $('result').style.display = 'none';
+
+  let inputName = null;
+  let outputName = null;
+
+  try {
+
+    progress(
+      2,
+      'Подготовка...',
+      'Загружаем FFmpeg. При первом запуске это может занять время.'
+    );
+
+    const engine = await loadFFmpeg();
+
+    const ext = (
+      selectedFile.name.split('.').pop() || 'mp4'
+    ).toLowerCase().replace(/[^a-z0-9]/g,'') || 'mp4';
+
+    inputName = 'input.'+ext;
+    outputName = 'muteframe-silent.mp4';
+
+    progress(
+      10,
+      'Чтение файла...',
+      'Подготавливаем видео.'
+    );
+
+    const fileData = new Uint8Array(
+      await selectedFile.arrayBuffer()
+    );
+
+    await engine.writeFile(inputName,fileData);
+
+    progress(
+      15,
+      'Удаление звука...',
+      'Сохраняем видеоряд без аудиодорожек.'
+    );
+
+    await engine.exec([
+      '-i',inputName,
+      '-map','0:v:0',
+      '-an',
+      '-c:v','copy',
+      '-sn',
+      '-dn',
+      '-movflags','+faststart',
+      outputName
+    ]);
+
+    progress(
+      97,
+      'Подготовка результата...',
+      'Создаём файл для скачивания.'
+    );
+
+    const data = await engine.readFile(outputName);
+
+    const blob = new Blob(
+      [data],
+      {type:'video/mp4'}
+    );
+
+    if(outputUrl) URL.revokeObjectURL(outputUrl);
+
+    outputUrl = URL.createObjectURL(blob);
+
+    $('downloadLink').href = outputUrl;
+
+    $('result').style.display = 'block';
+
+    progress(
+      100,
+      'Готово!',
+      'Аудиодорожки удалены. Можно скачивать файл.'
+    );
+
+    try {
+      await engine.deleteFile(inputName);
+      await engine.deleteFile(outputName);
+    } catch(cleanupError) {
+      console.warn('Не удалось очистить временные файлы:',cleanupError);
+    }
+
+  } catch(error) {
+
+    console.error('MuteFrame processing error:',error);
+
+    $('status').textContent =
+      'Ошибка: '+(error?.message || String(error));
+
+    alert(
+      'Ошибка обработки видео: '+
+      (error?.message || error)
+    );
+
+  } finally {
+
+    busy = false;
+    $('processBtn').disabled = false;
+
+  }
+
+});
+
+window.addEventListener('beforeunload',() => {
+  if(outputUrl) URL.revokeObjectURL(outputUrl);
+  if(previewUrl) URL.revokeObjectURL(previewUrl);
+});
+
+</script>
+</body>
+</html>
